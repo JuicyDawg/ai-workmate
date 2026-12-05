@@ -1,16 +1,130 @@
-import { View, Text, StyleSheet } from "react-native";
+import { useCallback, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert } from "react-native";
+import { useFocusEffect } from "expo-router";
+import { supabase } from "../../lib/supabase";
+
+type SkillArea = { id: string; name: string; description: string | null };
+type Challenge = { id: number; title: string; skill_area_id: string; points: number };
+type Completion = { challenge_id: number; completed_at: string; note: string | null };
+
+const POINTS_PER_LEVEL = 30;
 
 export default function SkillsScreen() {
+  const [areas, setAreas] = useState<SkillArea[]>([]);
+  const [challenges, setChallenges] = useState<Challenge[]>([]);
+  const [completions, setCompletions] = useState<Completion[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useFocusEffect(
+    useCallback(() => {
+      async function loadData() {
+        const [areasRes, challengesRes, completionsRes] = await Promise.all([
+          supabase.from("skill_areas").select("id, name, description").order("name"),
+          supabase.from("challenges").select("id, title, skill_area_id, points"),
+          supabase
+            .from("challenge_completions")
+            .select("challenge_id, completed_at, note")
+            .order("completed_at", { ascending: false }),
+        ]);
+
+        const error = areasRes.error || challengesRes.error || completionsRes.error;
+        if (error) Alert.alert("Could not load skills", error.message);
+
+        setAreas((areasRes.data as SkillArea[]) ?? []);
+        setChallenges((challengesRes.data as Challenge[]) ?? []);
+        setCompletions((completionsRes.data as Completion[]) ?? []);
+        setLoading(false);
+      }
+      loadData();
+    }, [])
+  );
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator />
+      </View>
+    );
+  }
+
+  const doneIds = new Set(completions.map((c) => c.challenge_id));
+  const totalPoints = challenges
+    .filter((c) => doneIds.has(c.id))
+    .reduce((sum, c) => sum + c.points, 0);
+  const level = Math.floor(totalPoints / POINTS_PER_LEVEL) + 1;
+  const pointsIntoLevel = totalPoints % POINTS_PER_LEVEL;
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>AI Skills Path</Text>
-      <Text style={styles.text}>Your progress and skill levels will appear here.</Text>
-    </View>
+    <ScrollView contentContainerStyle={styles.container}>
+      <View style={styles.summaryCard}>
+        <Text style={styles.levelText}>Level {level}</Text>
+        <Text style={styles.pointsText}>{totalPoints} points</Text>
+        <View style={styles.barBackground}>
+          <View style={[styles.barFill, { width: `${(pointsIntoLevel / POINTS_PER_LEVEL) * 100}%` }]} />
+        </View>
+        <Text style={styles.smallText}>
+          {POINTS_PER_LEVEL - pointsIntoLevel} points to level {level + 1}
+        </Text>
+      </View>
+
+      <Text style={styles.sectionTitle}>Skill areas</Text>
+      {areas.map((area) => {
+        const areaChallenges = challenges.filter((c) => c.skill_area_id === area.id);
+        const areaDone = areaChallenges.filter((c) => doneIds.has(c.id));
+        const progress = areaChallenges.length > 0 ? areaDone.length / areaChallenges.length : 0;
+
+        return (
+          <View key={area.id} style={styles.areaCard}>
+            <View style={styles.areaHeader}>
+              <Text style={styles.areaName}>{area.name}</Text>
+              <Text style={styles.areaCount}>
+                {areaDone.length}/{areaChallenges.length}
+              </Text>
+            </View>
+            {area.description ? <Text style={styles.smallText}>{area.description}</Text> : null}
+            <View style={styles.barBackground}>
+              <View style={[styles.barFill, { width: `${progress * 100}%` }]} />
+            </View>
+          </View>
+        );
+      })}
+
+      <Text style={styles.sectionTitle}>Completed challenges</Text>
+      {completions.length === 0 ? (
+        <Text style={styles.smallText}>No challenges completed yet. Start with today's challenge on Home!</Text>
+      ) : (
+        completions.map((completion) => {
+          const challenge = challenges.find((c) => c.id === completion.challenge_id);
+          return (
+            <View key={completion.challenge_id} style={styles.completedCard}>
+              <Text style={styles.completedTitle}>✅ {challenge?.title ?? "Challenge"}</Text>
+              <Text style={styles.smallText}>
+                {new Date(completion.completed_at).toLocaleDateString()} · {challenge?.points ?? 0} points
+              </Text>
+              {completion.note ? <Text style={styles.noteText}>"{completion.note}"</Text> : null}
+            </View>
+          );
+        })
+      )}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
-  title: { fontSize: 24, fontWeight: "bold", marginBottom: 8, textAlign: "center" },
-  text: { fontSize: 16, color: "#555", textAlign: "center" },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  container: { padding: 20, paddingBottom: 40 },
+  summaryCard: { backgroundColor: "#2563eb", borderRadius: 12, padding: 20, marginBottom: 24 },
+  levelText: { color: "#fff", fontSize: 28, fontWeight: "bold" },
+  pointsText: { color: "#dbeafe", fontSize: 16, marginBottom: 12 },
+  sectionTitle: { fontSize: 18, fontWeight: "bold", marginBottom: 12 },
+  areaCard: { backgroundColor: "#fff", borderRadius: 12, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: "#e5e7eb" },
+  areaHeader: { flexDirection: "row", justifyContent: "space-between", marginBottom: 4 },
+  areaName: { fontSize: 16, fontWeight: "bold" },
+  areaCount: { fontSize: 14, color: "#2563eb", fontWeight: "600" },
+  barBackground: { height: 8, backgroundColor: "#e5e7eb", borderRadius: 4, marginTop: 8, overflow: "hidden" },
+  barFill: { height: 8, backgroundColor: "#22c55e", borderRadius: 4 },
+  smallText: { fontSize: 13, color: "#666", marginTop: 4 },
+  completedCard: { backgroundColor: "#fff", borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: "#e5e7eb" },
+  completedTitle: { fontSize: 15, fontWeight: "600" },
+  noteText: { fontSize: 14, color: "#333", fontStyle: "italic", marginTop: 6 },
 });
