@@ -1,6 +1,6 @@
-import { useCallback, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert } from "react-native";
 import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { supabase } from "../../lib/supabase";
 
 type SkillArea = { id: string; name: string; description: string | null };
@@ -8,6 +8,13 @@ type Challenge = { id: number; title: string; skill_area_id: string; points: num
 type Completion = { challenge_id: number; completed_at: string; note: string | null };
 
 const POINTS_PER_LEVEL = 30;
+
+function formatDate(isoDate: string) {
+  const d = new Date(isoDate);
+  const day = String(d.getDate()).padStart(2, "0");
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  return `${day}.${month}.${d.getFullYear()}`;
+}
 
 export default function SkillsScreen() {
   const [areas, setAreas] = useState<SkillArea[]>([]);
@@ -62,7 +69,7 @@ export default function SkillsScreen() {
         <View style={styles.barBackground}>
           <View style={[styles.barFill, { width: `${(pointsIntoLevel / POINTS_PER_LEVEL) * 100}%` }]} />
         </View>
-        <Text style={styles.smallText}>
+        <Text style={styles.summarySmallText}>
           {POINTS_PER_LEVEL - pointsIntoLevel} points to level {level + 1}
         </Text>
       </View>
@@ -99,7 +106,7 @@ export default function SkillsScreen() {
             <View key={completion.challenge_id} style={styles.completedCard}>
               <Text style={styles.completedTitle}>✅ {challenge?.title ?? "Challenge"}</Text>
               <Text style={styles.smallText}>
-                {new Date(completion.completed_at).toLocaleDateString()} · {challenge?.points ?? 0} points
+                {formatDate(completion.completed_at)} · {challenge?.points ?? 0} points
               </Text>
               {completion.note ? <Text style={styles.noteText}>"{completion.note}"</Text> : null}
             </View>
@@ -116,6 +123,7 @@ const styles = StyleSheet.create({
   summaryCard: { backgroundColor: "#2563eb", borderRadius: 12, padding: 20, marginBottom: 24 },
   levelText: { color: "#fff", fontSize: 28, fontWeight: "bold" },
   pointsText: { color: "#dbeafe", fontSize: 16, marginBottom: 12 },
+  summarySmallText: { fontSize: 13, color: "#dbeafe", marginTop: 8 },
   sectionTitle: { fontSize: 18, fontWeight: "bold", marginBottom: 12 },
   areaCard: { backgroundColor: "#fff", borderRadius: 12, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: "#e5e7eb" },
   areaHeader: { flexDirection: "row", justifyContent: "space-between", marginBottom: 4 },

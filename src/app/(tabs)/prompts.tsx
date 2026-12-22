@@ -1,17 +1,15 @@
+import * as Clipboard from "expo-clipboard";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import {
-  View,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
-  Pressable,
-  StyleSheet,
-  ScrollView,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
+  View,
 } from "react-native";
-import { useFocusEffect } from "expo-router";
-import * as Clipboard from "expo-clipboard";
 import { supabase } from "../../lib/supabase";
 
 type SavedPrompt = { id: number; title: string; prompt_text: string; created_at: string };
@@ -93,123 +91,118 @@ export default function PromptsScreen() {
   const tips = getTips(task, goal, context);
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={100}
+    <ScrollView
+      contentContainerStyle={styles.container}
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="interactive"
+      keyboardShouldPersistTaps="handled"
     >
-      <ScrollView
-        contentContainerStyle={styles.container}
-        keyboardDismissMode="on-drag"
-        keyboardShouldPersistTaps="handled"
-      >
-        <Text style={styles.heading}>Prompt Builder</Text>
-        <Text style={styles.intro}>Fill in the fields and get a clear prompt for your AI tool.</Text>
+      <Text style={styles.heading}>Prompt Builder</Text>
+      <Text style={styles.intro}>Fill in the fields and get a clear prompt for your AI tool.</Text>
 
-        <Text style={styles.label}>Role for the AI (optional)</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="e.g. an experienced project manager"
-          placeholderTextColor="#999"
-          value={role}
-          onChangeText={setRole}
-        />
+      <Text style={styles.label}>Role for the AI (optional)</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="e.g. an experienced project manager"
+        placeholderTextColor="#999"
+        value={role}
+        onChangeText={setRole}
+      />
 
-        <Text style={styles.label}>Task *</Text>
-        <TextInput
-          style={[styles.input, styles.multiline]}
-          placeholder="e.g. Write a summary of a project meeting"
-          placeholderTextColor="#999"
-          value={task}
-          onChangeText={setTask}
-          multiline
-        />
+      <Text style={styles.label}>Task *</Text>
+      <TextInput
+        style={[styles.input, styles.multiline]}
+        placeholder="e.g. Write a summary of a project meeting"
+        placeholderTextColor="#999"
+        value={task}
+        onChangeText={setTask}
+        multiline
+      />
 
-        <Text style={styles.label}>Goal</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="e.g. The team knows the next steps"
-          placeholderTextColor="#999"
-          value={goal}
-          onChangeText={setGoal}
-        />
+      <Text style={styles.label}>Goal</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="e.g. The team knows the next steps"
+        placeholderTextColor="#999"
+        value={goal}
+        onChangeText={setGoal}
+      />
 
-        <Text style={styles.label}>Context</Text>
-        <TextInput
-          style={[styles.input, styles.multiline]}
-          placeholder="e.g. For a team of 5 engineers, the meeting was about delays"
-          placeholderTextColor="#999"
-          value={context}
-          onChangeText={setContext}
-          multiline
-        />
+      <Text style={styles.label}>Context</Text>
+      <TextInput
+        style={[styles.input, styles.multiline]}
+        placeholder="e.g. For a team of 5 engineers, the meeting was about delays"
+        placeholderTextColor="#999"
+        value={context}
+        onChangeText={setContext}
+        multiline
+      />
 
-        <Text style={styles.label}>Output format</Text>
-        <View style={styles.chips}>
-          {FORMATS.map((f) => (
-            <Pressable
-              key={f}
-              style={[styles.chip, format === f && styles.chipActive]}
-              onPress={() => setFormat(format === f ? "" : f)}
-            >
-              <Text style={[styles.chipText, format === f && styles.chipTextActive]}>{f}</Text>
-            </Pressable>
+      <Text style={styles.label}>Output format</Text>
+      <View style={styles.chips}>
+        {FORMATS.map((f) => (
+          <Pressable
+            key={f}
+            style={[styles.chip, format === f && styles.chipActive]}
+            onPress={() => setFormat(format === f ? "" : f)}
+          >
+            <Text style={[styles.chipText, format === f && styles.chipTextActive]}>{f}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      {task.trim().length > 0 && tips.length > 0 ? (
+        <View style={styles.tipBox}>
+          <Text style={styles.tipTitle}>Tips to improve your prompt</Text>
+          {tips.map((t) => (
+            <Text key={t} style={styles.tipText}>• {t}</Text>
           ))}
         </View>
+      ) : null}
 
-        {task.trim().length > 0 && tips.length > 0 ? (
-          <View style={styles.tipBox}>
-            <Text style={styles.tipTitle}>Tips to improve your prompt</Text>
-            {tips.map((t) => (
-              <Text key={t} style={styles.tipText}>• {t}</Text>
-            ))}
+      <View style={styles.safetyBox}>
+        <Text style={styles.safetyText}>🔒 Don't include personal data or confidential company information.</Text>
+      </View>
+
+      <Pressable style={styles.button} onPress={handleBuild}>
+        <Text style={styles.buttonText}>Build prompt</Text>
+      </Pressable>
+
+      {result ? (
+        <View style={styles.resultBox}>
+          <Text style={styles.resultTitle}>Your prompt</Text>
+          <Text style={styles.resultText} selectable>{result}</Text>
+          <View style={styles.row}>
+            <Pressable style={[styles.smallButton, { marginRight: 8 }]} onPress={() => handleCopy(result)}>
+              <Text style={styles.buttonText}>Copy</Text>
+            </Pressable>
+            <Pressable style={[styles.smallButton, styles.saveButton]} onPress={handleSave}>
+              <Text style={styles.buttonText}>Save</Text>
+            </Pressable>
           </View>
-        ) : null}
-
-        <View style={styles.safetyBox}>
-          <Text style={styles.safetyText}>🔒 Don't include personal data or confidential company information.</Text>
         </View>
+      ) : null}
 
-        <Pressable style={styles.button} onPress={handleBuild}>
-          <Text style={styles.buttonText}>Build prompt</Text>
-        </Pressable>
-
-        {result ? (
-          <View style={styles.resultBox}>
-            <Text style={styles.resultTitle}>Your prompt</Text>
-            <Text style={styles.resultText} selectable>{result}</Text>
+      <Text style={styles.sectionTitle}>Saved prompts</Text>
+      {saved.length === 0 ? (
+        <Text style={styles.smallText}>No saved prompts yet.</Text>
+      ) : (
+        saved.map((p) => (
+          <View key={p.id} style={styles.savedCard}>
+            <Text style={styles.savedTitle}>{p.title}</Text>
+            <Text style={styles.savedText} numberOfLines={3}>{p.prompt_text}</Text>
             <View style={styles.row}>
-              <Pressable style={[styles.smallButton, { marginRight: 8 }]} onPress={() => handleCopy(result)}>
-                <Text style={styles.buttonText}>Copy</Text>
+              <Pressable onPress={() => handleCopy(p.prompt_text)}>
+                <Text style={styles.linkText}>Copy</Text>
               </Pressable>
-              <Pressable style={[styles.smallButton, styles.saveButton]} onPress={handleSave}>
-                <Text style={styles.buttonText}>Save</Text>
+              <Pressable onPress={() => handleDelete(p.id)} style={{ marginLeft: 20 }}>
+                <Text style={styles.deleteText}>Delete</Text>
               </Pressable>
             </View>
           </View>
-        ) : null}
-
-        <Text style={styles.sectionTitle}>Saved prompts</Text>
-        {saved.length === 0 ? (
-          <Text style={styles.smallText}>No saved prompts yet.</Text>
-        ) : (
-          saved.map((p) => (
-            <View key={p.id} style={styles.savedCard}>
-              <Text style={styles.savedTitle}>{p.title}</Text>
-              <Text style={styles.savedText} numberOfLines={3}>{p.prompt_text}</Text>
-              <View style={styles.row}>
-                <Pressable onPress={() => handleCopy(p.prompt_text)}>
-                  <Text style={styles.linkText}>Copy</Text>
-                </Pressable>
-                <Pressable onPress={() => handleDelete(p.id)} style={{ marginLeft: 20 }}>
-                  <Text style={styles.deleteText}>Delete</Text>
-                </Pressable>
-              </View>
-            </View>
-          ))
-        )}
-      </ScrollView>
-    </KeyboardAvoidingView>
+        ))
+      )}
+    </ScrollView>
   );
 }
 

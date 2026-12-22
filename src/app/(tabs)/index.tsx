@@ -1,16 +1,14 @@
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
-  View,
+  Alert,
+  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  ScrollView,
-  StyleSheet,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
+  View,
 } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "../../lib/supabase";
 
 type Challenge = {
@@ -98,78 +96,73 @@ export default function HomeScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={100}
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="interactive"
+      keyboardShouldPersistTaps="handled"
     >
-      <ScrollView
-        style={styles.container}
-        contentContainerStyle={styles.content}
-        keyboardDismissMode="on-drag"
-        keyboardShouldPersistTaps="handled"
-      >
-        <Text style={styles.heading}>AI Challenge of the Day</Text>
-        <Text style={styles.subheading}>One small task to practise using AI at work.</Text>
+      <Text style={styles.heading}>AI Challenge of the Day</Text>
+      <Text style={styles.subheading}>One small task to practise using AI at work.</Text>
 
-        {loading ? (
-          <Text style={styles.info}>Loading...</Text>
-        ) : !challenge ? (
-          <Text style={styles.info}>No challenges found.</Text>
-        ) : (
-          <View style={styles.card}>
-            <Text style={styles.meta}>
-              {getSkillName(challenge)} · {challenge.minutes} min · {challenge.points} points
-            </Text>
-            <Text style={styles.title}>{challenge.title}</Text>
-            <Text style={styles.instructions}>{challenge.instructions}</Text>
-
-            {challenge.safety_tip ? (
-              <View style={styles.safetyBox}>
-                <Text style={styles.safetyTitle}>Safety tip</Text>
-                <Text style={styles.safetyText}>{challenge.safety_tip}</Text>
-              </View>
-            ) : null}
-
-            {done ? (
-              <View style={styles.doneBox}>
-                <Text style={styles.doneText}>
-                  ✅ Done! You earned {challenge.points} points.
-                </Text>
-              </View>
-            ) : (
-              <>
-                <Text style={styles.label}>What did you learn? (optional)</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Write a short note"
-                  placeholderTextColor="#999"
-                  value={note}
-                  onChangeText={setNote}
-                  multiline
-                />
-                <TouchableOpacity
-                  style={[styles.button, saving && styles.buttonDisabled]}
-                  onPress={markDone}
-                  disabled={saving}
-                >
-                  <Text style={styles.buttonText}>
-                    {saving ? "Saving..." : "Mark as done"}
-                  </Text>
-                </TouchableOpacity>
-              </>
-            )}
-          </View>
-        )}
-
-        <TouchableOpacity style={styles.safetyCard} onPress={() => router.push("/safety")}>
-          <Text style={styles.safetyCardTitle}>🔒 AI Safety Check</Text>
-          <Text style={styles.safetyCardText}>
-            Check if your text is safe to paste into an AI tool.
+      {loading ? (
+        <Text style={styles.info}>Loading...</Text>
+      ) : !challenge ? (
+        <Text style={styles.info}>No challenges found.</Text>
+      ) : (
+        <View style={styles.card}>
+          <Text style={styles.meta}>
+            {getSkillName(challenge)} · {challenge.minutes} min · {challenge.points} points
           </Text>
-        </TouchableOpacity>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          <Text style={styles.title}>{challenge.title}</Text>
+          <Text style={styles.instructions}>{challenge.instructions}</Text>
+
+          {challenge.safety_tip ? (
+            <View style={styles.safetyBox}>
+              <Text style={styles.safetyTitle}>Safety tip</Text>
+              <Text style={styles.safetyText}>{challenge.safety_tip}</Text>
+            </View>
+          ) : null}
+
+          {done ? (
+            <View style={styles.doneBox}>
+              <Text style={styles.doneText}>
+                ✅ Done! You earned {challenge.points} points.
+              </Text>
+            </View>
+          ) : (
+            <>
+              <Text style={styles.label}>What did you learn? (optional)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Write a short note"
+                placeholderTextColor="#999"
+                value={note}
+                onChangeText={setNote}
+                multiline
+              />
+              <TouchableOpacity
+                style={[styles.button, saving && styles.buttonDisabled]}
+                onPress={markDone}
+                disabled={saving}
+              >
+                <Text style={styles.buttonText}>
+                  {saving ? "Saving..." : "Mark as done"}
+                </Text>
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
+      )}
+
+      <TouchableOpacity style={styles.safetyCard} onPress={() => router.push("/safety")}>
+        <Text style={styles.safetyCardTitle}>🔒 AI Safety Check</Text>
+        <Text style={styles.safetyCardText}>
+          Check if your text is safe to paste into an AI tool.
+        </Text>
+      </TouchableOpacity>
+    </ScrollView>
   );
 }
 

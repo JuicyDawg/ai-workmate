@@ -1,16 +1,14 @@
+import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import {
-  View,
+  Alert,
+  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  ScrollView,
-  StyleSheet,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
+  View,
 } from "react-native";
-import { useFocusEffect } from "expo-router";
 import { supabase } from "../../lib/supabase";
 
 type UseCase = {
@@ -23,6 +21,13 @@ type UseCase = {
 };
 
 const TOOLS = ["ChatGPT", "Copilot", "Claude", "Gemini", "Other"];
+
+function formatDate(isoDate: string) {
+  const d = new Date(isoDate);
+  const day = String(d.getDate()).padStart(2, "0");
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  return `${day}.${month}.${d.getFullYear()}`;
+}
 
 export default function UseCasesScreen() {
   const [title, setTitle] = useState("");
@@ -102,111 +107,108 @@ export default function UseCasesScreen() {
   );
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={100}
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="interactive"
+      keyboardShouldPersistTaps="handled"
     >
-      <ScrollView
-        style={styles.container}
-        contentContainerStyle={styles.content}
-        keyboardDismissMode="on-drag"
-        keyboardShouldPersistTaps="handled"
-      >
-        <Text style={styles.heading}>My AI Use Cases</Text>
-        <Text style={styles.subheading}>
-          Save the ways AI has helped you at work.
+      <Text style={styles.heading}>My AI Use Cases</Text>
+      <Text style={styles.subheading}>
+        Save the ways AI has helped you at work.
+      </Text>
+
+      <View style={styles.summary}>
+        <Text style={styles.summaryNumber}>{useCases.length}</Text>
+        <Text style={styles.summaryLabel}>
+          {useCases.length === 1 ? "use case" : "use cases"}
         </Text>
+        <Text style={styles.summaryNumber}>{totalMinutes}</Text>
+        <Text style={styles.summaryLabel}>minutes saved</Text>
+      </View>
 
-        <View style={styles.summary}>
-          <Text style={styles.summaryNumber}>{useCases.length}</Text>
-          <Text style={styles.summaryLabel}>use cases</Text>
-          <Text style={styles.summaryNumber}>{totalMinutes}</Text>
-          <Text style={styles.summaryLabel}>minutes saved</Text>
-        </View>
+      <Text style={styles.label}>Title *</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="e.g. Meeting notes summary"
+        placeholderTextColor="#999"
+        value={title}
+        onChangeText={setTitle}
+      />
 
-        <Text style={styles.label}>Title *</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="e.g. Meeting notes summary"
-          placeholderTextColor="#999"
-          value={title}
-          onChangeText={setTitle}
-        />
+      <Text style={styles.label}>What did you use AI for?</Text>
+      <TextInput
+        style={[styles.input, styles.multiline]}
+        placeholder="e.g. Turned my notes into a short summary for the team"
+        placeholderTextColor="#999"
+        value={description}
+        onChangeText={setDescription}
+        multiline
+      />
 
-        <Text style={styles.label}>What did you use AI for?</Text>
-        <TextInput
-          style={[styles.input, styles.multiline]}
-          placeholder="e.g. Turned my notes into a short summary for the team"
-          placeholderTextColor="#999"
-          value={description}
-          onChangeText={setDescription}
-          multiline
-        />
+      <Text style={styles.label}>AI tool</Text>
+      <View style={styles.chips}>
+        {TOOLS.map((t) => (
+          <TouchableOpacity
+            key={t}
+            style={[styles.chip, tool === t && styles.chipActive]}
+            onPress={() => setTool(tool === t ? "" : t)}
+          >
+            <Text style={[styles.chipText, tool === t && styles.chipTextActive]}>
+              {t}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
 
-        <Text style={styles.label}>AI tool</Text>
-        <View style={styles.chips}>
-          {TOOLS.map((t) => (
-            <TouchableOpacity
-              key={t}
-              style={[styles.chip, tool === t && styles.chipActive]}
-              onPress={() => setTool(tool === t ? "" : t)}
-            >
-              <Text style={[styles.chipText, tool === t && styles.chipTextActive]}>
-                {t}
-              </Text>
+      <Text style={styles.label}>Minutes saved (about)</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="e.g. 20"
+        placeholderTextColor="#999"
+        value={minutes}
+        onChangeText={setMinutes}
+        keyboardType="number-pad"
+      />
+
+      <TouchableOpacity
+        style={[styles.button, saving && styles.buttonDisabled]}
+        onPress={saveUseCase}
+        disabled={saving}
+      >
+        <Text style={styles.buttonText}>
+          {saving ? "Saving..." : "Save use case"}
+        </Text>
+      </TouchableOpacity>
+
+      <Text style={styles.sectionTitle}>Saved use cases</Text>
+
+      {useCases.length === 0 ? (
+        <Text style={styles.empty}>No use cases yet. Add your first one above.</Text>
+      ) : (
+        useCases.map((item) => (
+          <View key={item.id} style={styles.card}>
+            <Text style={styles.cardTitle}>{item.title}</Text>
+            <Text style={styles.cardMeta}>
+              {[
+                item.tool,
+                item.minutes_saved != null ? `${item.minutes_saved} min saved` : null,
+                formatDate(item.created_at),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+            {item.description ? (
+              <Text style={styles.cardText}>{item.description}</Text>
+            ) : null}
+            <TouchableOpacity onPress={() => confirmDelete(item.id)}>
+              <Text style={styles.deleteText}>Delete</Text>
             </TouchableOpacity>
-          ))}
-        </View>
-
-        <Text style={styles.label}>Minutes saved (about)</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="e.g. 20"
-          placeholderTextColor="#999"
-          value={minutes}
-          onChangeText={setMinutes}
-          keyboardType="number-pad"
-        />
-
-        <TouchableOpacity
-          style={[styles.button, saving && styles.buttonDisabled]}
-          onPress={saveUseCase}
-          disabled={saving}
-        >
-          <Text style={styles.buttonText}>
-            {saving ? "Saving..." : "Save use case"}
-          </Text>
-        </TouchableOpacity>
-
-        <Text style={styles.sectionTitle}>Saved use cases</Text>
-
-        {useCases.length === 0 ? (
-          <Text style={styles.empty}>No use cases yet. Add your first one above.</Text>
-        ) : (
-          useCases.map((item) => (
-            <View key={item.id} style={styles.card}>
-              <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={styles.cardMeta}>
-                {[
-                  item.tool,
-                  item.minutes_saved != null ? `${item.minutes_saved} min saved` : null,
-                  new Date(item.created_at).toLocaleDateString(),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </Text>
-              {item.description ? (
-                <Text style={styles.cardText}>{item.description}</Text>
-              ) : null}
-              <TouchableOpacity onPress={() => confirmDelete(item.id)}>
-                <Text style={styles.deleteText}>Delete</Text>
-              </TouchableOpacity>
-            </View>
-          ))
-        )}
-      </ScrollView>
-    </KeyboardAvoidingView>
+          </View>
+        ))
+      )}
+    </ScrollView>
   );
 }
 
