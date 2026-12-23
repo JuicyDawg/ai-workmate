@@ -1,56 +1,84 @@
-# Welcome to your Expo app 👋
+# AI WorkMate
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A mobile app that helps employees learn to use AI tools at work in a safe and practical way.
 
-## Get started
+AI WorkMate is an MVP made as an individual practical training project at LAB University of Applied Sciences.
 
-1. Install dependencies
+## Features
 
-   ```bash
-   npm install
-   ```
+- **AI Challenge of the Day** – one short, practical AI task every day. Mark it as done, add a note about what you learned and earn points.
+- **Prompt Builder** – fill in role, task, goal, context and output format, and the app builds a clear prompt. Gives tips when information is missing. Prompts can be copied and saved.
+- **AI Skills Path** – level, points and progress in four skill areas: Prompting, Checking AI output, Safe AI use and AI for productivity.
+- **My AI Use Cases** – save the ways AI has helped you at work, with the tool used and the minutes saved.
+- **AI Safety Check** – a short checklist to answer before pasting text into an AI tool. Shows whether it is safe and what to fix.
+- **User accounts** – sign up, log in and log out. Each user only sees their own data.
 
-2. Start the app
+The app does not connect to a real AI service. It teaches how to use AI tools, it does not run them.
 
-   ```bash
-   npx expo start
-   ```
+## Tech stack
 
-In the output, you'll find options to open the app in a
+| Part | Technology |
+| --- | --- |
+| Mobile app | React Native with Expo (TypeScript, Expo Router) |
+| Backend and database | Supabase (PostgreSQL, Auth, Row Level Security) |
+| Testing on device | Expo Go on iPhone |
+| Version control | Git and GitHub |
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Database
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+| Table | What it stores |
+| --- | --- |
+| `profiles` | Name and job role of each user |
+| `skill_areas` | The four skill areas |
+| `challenges` | Daily challenges with instructions, points and a safety tip |
+| `challenge_completions` | Which challenges a user has completed, with a note |
+| `saved_prompts` | Prompts saved from the Prompt Builder |
+| `use_cases` | The user's own AI use cases |
 
-## Get a fresh project
+Row Level Security is turned on, so a user can only read and change their own data.
 
-When you're ready, run:
+## How to run the app
 
-```bash
-npm run reset-project
-```
+1. Install [Node.js](https://nodejs.org) and the **Expo Go** app on your phone.
+2. Clone the repository and install the packages:
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+       git clone https://github.com/JuicyDawg/ai-workmate.git
+       cd ai-workmate
+       npm install
 
-### Other setup steps
+3. Create a file called `.env.local` in the project root with your own Supabase project details:
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+       EXPO_PUBLIC_SUPABASE_URL=your-supabase-project-url
+       EXPO_PUBLIC_SUPABASE_KEY=your-supabase-publishable-key
 
-## Learn more
+4. Start the app:
 
-To learn more about developing your project with Expo, look at the following resources:
+       npx expo start --tunnel
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+5. Scan the QR code with your phone and the app opens in Expo Go.
 
-## Join the community
+## Project structure
 
-Join our community of developers creating universal apps.
+    src/
+      app/
+        (tabs)/
+          index.tsx       Home – AI Challenge of the Day
+          prompts.tsx     Prompt Builder
+          skills.tsx      AI Skills Path
+          use-cases.tsx   My AI Use Cases
+          profile.tsx     Profile and log out
+          _layout.tsx     Bottom tab navigation
+        login.tsx         Log in and sign up
+        safety.tsx        AI Safety Check
+        _layout.tsx       Shows login or the app depending on the session
+      lib/
+        supabase.ts       Supabase client
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Testing
+
+The app was tested manually on an iPhone with Expo Go, using a test log of 26 test cases covering login, every feature, data privacy between users and usability. Issues found in testing were fixed and retested.
+
+## Author
+
+Nicolae Dobinda – LAB University of Applied Sciences, practical training project.
+Supervisor: Rami Kivilahti.

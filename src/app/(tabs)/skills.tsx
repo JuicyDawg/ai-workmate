@@ -2,19 +2,11 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { supabase } from "../../lib/supabase";
+import { formatDate, getLevel, POINTS_PER_LEVEL } from "../../lib/utils";
 
 type SkillArea = { id: string; name: string; description: string | null };
 type Challenge = { id: number; title: string; skill_area_id: string; points: number };
 type Completion = { challenge_id: number; completed_at: string; note: string | null };
-
-const POINTS_PER_LEVEL = 30;
-
-function formatDate(isoDate: string) {
-  const d = new Date(isoDate);
-  const day = String(d.getDate()).padStart(2, "0");
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  return `${day}.${month}.${d.getFullYear()}`;
-}
 
 export default function SkillsScreen() {
   const [areas, setAreas] = useState<SkillArea[]>([]);
@@ -58,8 +50,7 @@ export default function SkillsScreen() {
   const totalPoints = challenges
     .filter((c) => doneIds.has(c.id))
     .reduce((sum, c) => sum + c.points, 0);
-  const level = Math.floor(totalPoints / POINTS_PER_LEVEL) + 1;
-  const pointsIntoLevel = totalPoints % POINTS_PER_LEVEL;
+  const { level, pointsIntoLevel, pointsToNextLevel } = getLevel(totalPoints);
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -70,7 +61,7 @@ export default function SkillsScreen() {
           <View style={[styles.barFill, { width: `${(pointsIntoLevel / POINTS_PER_LEVEL) * 100}%` }]} />
         </View>
         <Text style={styles.summarySmallText}>
-          {POINTS_PER_LEVEL - pointsIntoLevel} points to level {level + 1}
+          {pointsToNextLevel} points to level {level + 1}
         </Text>
       </View>
 

@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { supabase } from "../../lib/supabase";
+import { formatDate } from "../../lib/utils";
 
 type UseCase = {
   id: number;
@@ -21,13 +22,6 @@ type UseCase = {
 };
 
 const TOOLS = ["ChatGPT", "Copilot", "Claude", "Gemini", "Other"];
-
-function formatDate(isoDate: string) {
-  const d = new Date(isoDate);
-  const day = String(d.getDate()).padStart(2, "0");
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  return `${day}.${month}.${d.getFullYear()}`;
-}
 
 export default function UseCasesScreen() {
   const [title, setTitle] = useState("");
@@ -264,7 +258,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#e5e5e5",
+    borderColor: "#e5e7eb",
     padding: 16,
     marginBottom: 12,
   },
