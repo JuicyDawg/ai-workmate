@@ -1,5 +1,13 @@
 import { describe, expect, it } from "@jest/globals";
-import { buildPrompt, formatDate, getLevel, getTips } from "./utils";
+import {
+    buildPrompt,
+    formatDate,
+    getAchievements,
+    getBestStreak,
+    getLevel,
+    getStreak,
+    getTips,
+} from "./utils";
 
 describe("buildPrompt", () => {
   it("builds a full prompt with all fields", () => {
@@ -74,5 +82,72 @@ describe("getLevel", () => {
 
   it("goes to level 2 at 30 points", () => {
     expect(getLevel(30)).toEqual({ level: 2, pointsIntoLevel: 0, pointsToNextLevel: 30 });
+  });
+});
+
+describe("getStreak", () => {
+  const today = new Date("2026-12-25T12:00:00");
+
+  it("is 0 with no completed challenges", () => {
+    expect(getStreak([], today)).toBe(0);
+  });
+
+  it("counts days in a row ending today", () => {
+    const dates = ["2026-12-23T10:00:00", "2026-12-24T10:00:00", "2026-12-25T10:00:00"];
+    expect(getStreak(dates, today)).toBe(3);
+  });
+
+  it("still counts from yesterday if today is not done yet", () => {
+    const dates = ["2026-12-23T10:00:00", "2026-12-24T10:00:00"];
+    expect(getStreak(dates, today)).toBe(2);
+  });
+
+  it("stops at a missed day", () => {
+    const dates = ["2026-12-21T10:00:00", "2026-12-24T10:00:00", "2026-12-25T10:00:00"];
+    expect(getStreak(dates, today)).toBe(2);
+  });
+});
+
+describe("getBestStreak", () => {
+  it("is 0 with no completed challenges", () => {
+    expect(getBestStreak([])).toBe(0);
+  });
+
+  it("finds the longest run even if it is in the past", () => {
+    const dates = [
+      "2026-12-01T10:00:00",
+      "2026-12-02T10:00:00",
+      "2026-12-03T10:00:00",
+      "2026-12-10T10:00:00",
+    ];
+    expect(getBestStreak(dates)).toBe(3);
+  });
+});
+
+describe("getAchievements", () => {
+  const noProgress = {
+    completedChallenges: 0,
+    bestStreak: 0,
+    totalPoints: 0,
+    savedPrompts: 0,
+    useCases: 0,
+    minutesSaved: 0,
+  };
+
+  it("has 8 achievements, all locked for a new user", () => {
+    const achievements = getAchievements(noProgress);
+    expect(achievements).toHaveLength(8);
+    expect(achievements.every((a) => !a.unlocked)).toBe(true);
+  });
+
+  it("unlocks First step after one challenge", () => {
+    const achievements = getAchievements({ ...noProgress, completedChallenges: 1 });
+    expect(achievements.find((a) => a.id === "first_challenge")?.unlocked).toBe(true);
+    expect(achievements.find((a) => a.id === "five_challenges")?.unlocked).toBe(false);
+  });
+
+  it("unlocks Level up at 30 points", () => {
+    const achievements = getAchievements({ ...noProgress, totalPoints: 30 });
+    expect(achievements.find((a) => a.id === "level_2")?.unlocked).toBe(true);
   });
 });

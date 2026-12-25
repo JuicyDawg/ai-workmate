@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { supabase } from "../../lib/supabase";
+import { getStreak } from "../../lib/utils";
 
 type Challenge = {
   id: number;
@@ -35,6 +36,7 @@ export default function HomeScreen() {
   const [note, setNote] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [completedDates, setCompletedDates] = useState<string[]>([]);
 
   async function loadChallenge() {
     setLoading(true);
@@ -50,6 +52,12 @@ export default function HomeScreen() {
       return;
     }
 
+    const { data: completions } = await supabase
+      .from("challenge_completions")
+      .select("challenge_id, completed_at");
+
+    setCompletedDates((completions ?? []).map((c) => c.completed_at));
+
     if (!challenges || challenges.length === 0) {
       setChallenge(null);
       setLoading(false);
@@ -59,14 +67,7 @@ export default function HomeScreen() {
     const dayNumber = Math.floor(Date.now() / 86400000);
     const todays = challenges[dayNumber % challenges.length] as Challenge;
     setChallenge(todays);
-
-    const { data: completion } = await supabase
-      .from("challenge_completions")
-      .select("id")
-      .eq("challenge_id", todays.id)
-      .maybeSingle();
-
-    setDone(!!completion);
+    setDone((completions ?? []).some((c) => c.challenge_id === todays.id));
     setLoading(false);
   }
 
@@ -93,7 +94,10 @@ export default function HomeScreen() {
 
     setDone(true);
     setNote("");
+    setCompletedDates([...completedDates, new Date().toISOString()]);
   }
+
+  const streak = getStreak(completedDates);
 
   return (
     <ScrollView
@@ -105,6 +109,17 @@ export default function HomeScreen() {
     >
       <Text style={styles.heading}>AI Challenge of the Day</Text>
       <Text style={styles.subheading}>One small task to practise using AI at work.</Text>
+
+      <View style={styles.streakBox}>
+        <Text style={styles.streakText}>
+          {streak > 0
+            ? `🔥 ${streak}-day streak`
+            : "🔥 Start your streak today"}
+        </Text>
+        {streak > 0 && !done ? (
+          <Text style={styles.streakHint}>Do today's challenge to keep it going.</Text>
+        ) : null}
+      </View>
 
       {loading ? (
         <Text style={styles.info}>Loading...</Text>
@@ -171,6 +186,16 @@ const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 60 },
   heading: { fontSize: 26, fontWeight: "bold", marginBottom: 4 },
   subheading: { fontSize: 15, color: "#555", marginBottom: 16 },
+  streakBox: {
+    backgroundColor: "#fff7ed",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#fed7aa",
+    padding: 14,
+    marginBottom: 16,
+  },
+  streakText: { fontSize: 18, fontWeight: "bold", color: "#c2410c" },
+  streakHint: { fontSize: 14, color: "#9a3412", marginTop: 4 },
   info: { fontSize: 15, color: "#777" },
   card: {
     backgroundColor: "#fff",
